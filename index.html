@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matrice u animaciji</title>
+<style>
+/* VOICE: jednostavan školski projekt
+   IDEA: obična stranica s animacijom lopte i laboratorijem
+   PICTURE: platno s loptom koja odskače
+   COLOUR and TYPE: bijela, tamnoplava, crvena; Arial
+   LAYOUT: jedan stupac, poglavlja redom */
+:root{color-scheme:light;--ink:#1c2733;--dim:#55606b;--line:#ccd3da;--coral:#d63a24;--sea:#1f6fb2;--sand:#b07a12}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f4f6f8;color:var(--ink);font:16px/1.55 Arial,Helvetica,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+header{background:#1f3a56;color:#fff;padding:28px 0 22px}
+header h1{margin:0 0 6px;font-size:clamp(26px,5vw,36px)}
+header p{margin:0;color:#d6e2ee}
+nav{background:#e3e9ef;border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;flex-wrap:wrap;gap:4px 16px;padding:10px 16px}
+nav a{color:var(--sea);padding:6px 0}
+section{background:#fff;border:1px solid var(--line);border-radius:6px;padding:18px 22px;margin:18px auto}
+h2{font-size:24px;margin:0 0 10px;color:#1f3a56}
+h3{font-size:18px;margin:18px 0 6px}
+p{max-width:75ch}
+.scene{position:relative;height:300px;border:1px solid var(--line);background:#fff}
+.scene canvas,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.hud{margin-top:10px}
+.hud .row{display:flex;gap:14px;flex-wrap:wrap;color:var(--dim);font-size:15px}
+.hud .row b{color:var(--ink)}
+.btn{font:15px Arial,sans-serif;min-height:40px;padding:0 14px;border:1px solid #8a97a3;border-radius:4px;background:#eef1f4;color:var(--ink);cursor:pointer}
+.btn:hover,.btn:focus-visible{background:#dfe5ea}
+.mx{display:inline-flex;align-items:center;gap:8px;margin:6px 14px 6px 0;font-variant-numeric:tabular-nums;vertical-align:middle}
+.mx .lb{font-weight:bold;white-space:nowrap}
+.br{position:relative;padding:3px 10px}
+.br::before,.br::after{content:"";position:absolute;top:0;bottom:0;width:6px;border:1.5px solid currentColor}
+.br::before{left:0;border-right:0}.br::after{right:0;border-left:0}
+.g{display:grid;gap:2px 12px;text-align:right}
+.g span{min-width:2.4em}
+.hl{color:var(--coral)}.ht{color:var(--sea)}.hs{color:var(--sand)}
+.calc{background:#f7f9fb;border:1px solid var(--line);border-radius:4px;padding:12px 16px;margin:10px 0;overflow-x:auto}
+.calc p{margin:.4em 0;max-width:none}
+.eq{font-variant-numeric:tabular-nums;white-space:nowrap}
+.lab{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px}
+.fig{position:relative;min-height:380px;border:1px solid var(--line)}
+.ctrl label{display:flex;justify-content:space-between;gap:8px;font-size:15px;margin-top:8px}
+input[type=range]{width:100%;height:36px}
+select{font:16px Arial,sans-serif;min-height:40px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{padding:6px 8px;border:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:#eef1f4}
+th:first-child,td:first-child{text-align:left}
+.det{color:var(--dim)}
+footer{color:var(--dim);font-size:14px;text-align:center;padding:10px 0 30px}
+@media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Matrice u animaciji</h1><p>Projektni zadatak iz matematike: kako matrice pokreću likove u animacijama i igrama</p></div></header>
+<nav><div class="wrap"><a href="#ideja">1. Ideja</a><a href="#svrha">2. Svrha</a><a href="#matematika">3. Matematika</a><a href="#lab">4. Praktični dio</a><a href="#zakljucak">5. Zaključak</a><a href="#izvori">Izvori</a></div></nav>
+<div class="wrap">
+
+<section id="ideja">
+<h2>1. Ideja</h2>
+<p>Zanimaju me računalne igre i animacije. U njima se likovi stalno pomiču, okreću i mijenjaju oblik. Zanimalo me kako računalo zna gdje se u svakom trenutku nalazi svaka točka lika. Saznao sam da se za to koriste matrice transformacija.</p>
+<p>Zato sam napravio jednostavnu animaciju lopte koja odskače. Lopta je zadana kao popis točaka, a u svakoj sličici program izračuna matricu <b>M = T · S · R</b> i pomnoži njome svaku točku.</p>
+<div class="scene"><canvas id="hero"></canvas></div>
+<div class="hud">
+<button class="btn" id="play" type="button">Pauza</button>
+<div id="heroM"></div>
+<div class="row" id="heroP"></div>
+</div>
+</section>
+
+<section id="svrha">
+<h2>2. Svrha i primjena</h2>
+<ul>
+<li><b>Čemu služi:</b> pokazuje kako se lik pomiče, okreće i mijenja oblik samo pomoću množenja matrica.</li>
+<li><b>Gdje se koristi:</b> računalne igre, animirani filmovi, web-stranice (CSS <code>transform: matrix(...)</code>), CAD programi i robotika.</li>
+<li><b>Tko ima koristi:</b> programeri igara, animatori i web dizajneri.</li>
+<li><b>Zašto matrice:</b> više transformacija može se spojiti u jednu matricu, pa se svaka točka množi samo jednom. Pokret se može i poništiti inverznom matricom.</li>
+</ul>
+</section>
+<section id="matematika">
+<h2>3. Matematički dio</h2>
+<h3>Homogene koordinate: zašto 3 × 3 za 2D</h3>
+<p>Točku P(x, y) zapisujemo kao stupac s tri elementa <span class="eq">(x, y, 1)</span>. Treća jedinica omogućuje da i pomak zapišemo kao množenje matricom. S matricom 2 × 2 to ne bismo mogli jer bismo uvijek dobili (0, 0) za ishodište.</p>
+<div>
+<div><h3>Translacija T</h3><div id="mT"></div><p>t<sub>x</sub> i t<sub>y</sub> su pomaci udesno i gore. Ostali elementi su kao u jediničnoj matrici, pa oblik ostaje isti.</p></div>
+<div><h3>Rotacija R</h3><div id="mR"></div><p>θ je kut okretanja oko ishodišta (pozitivan kut znači suprotno od kazaljke na satu). Elementi cos θ i sin θ dolaze iz trigonometrijske kružnice.</p></div>
+<div><h3>Skaliranje S</h3><div id="mS"></div><p>s<sub>x</sub> rasteže po širini, a s<sub>y</sub> po visini. Za s<sub>x</sub> = 1,25 i s<sub>y</sub> = 0,8 lopta se spljošti kao pri udarcu o tlo.</p></div>
+<div><h3>Primjena na točku</h3><div id="mP"></div><p>Nova točka P' dobiva se množenjem: redak matrice puta stupac točke.</p></div>
+</div>
+
+<h3>Primjer 1: točka P(1, 0) — skaliranje 2, rotacija 90°, pomak (3, 1)</h3>
+<div class="calc">
+<p>Matrice: <span id="ex1a"></span></p>
+<p>Prvo R · S: <span id="ex1b"></span></p>
+<p>Zatim M = T · (R · S): <span id="ex1c"></span></p>
+<p class="eq">M · P = (0·1 + (−2)·0 + 3·1,&nbsp; 2·1 + 0·0 + 1·1,&nbsp; 1) = <b class="hl">(3, 3)</b></p>
+<p>Provjera korak po korak: S → (2, 0), R → (0, 2), T → (3, 3). ✓ Za drugu točku Q(0, 1): M · Q = (−2 + 3, 0 + 1) = <b class="hl">(1, 1)</b>.</p>
+<p><b>Značenje:</b> jedna matrica M u sebi sadrži sva tri koraka. Program je izračuna jednom po sličici, a zatim njome pomnoži svih 40-ak točaka lopte.</p>
+</div>
+
+<h3>Primjer 2: redoslijed je važan (množenje matrica nije komutativno)</h3>
+<div class="calc">
+<p>Rotacija 90° i pomak (3, 1), točka P(1, 0):</p>
+<p><span id="ex2a"></span> → T · R · P = <b class="hl">(3, 2)</b> &nbsp;(prvo rotiraj, pa pomakni)</p>
+<p><span id="ex2b"></span> → R · T · P = <b class="hl">(−1, 4)</b> &nbsp;(prvo pomakni, pa rotiraj oko ishodišta)</p>
+<p><b>Značenje:</b> T · R ≠ R · T. Zato u animaciji lopte koristim <b>M = T · S · R</b>, a ne T · R · S. Matrica koja je najdesnije djeluje prva: lopta se najprije zavrti, zatim spljošti uvijek <i>okomito</i> (prema tlu) i tek onda pomakne na svoje mjesto. Da je S prije R, lopta bi se spljoštila u smjeru u kojem je trenutačno okrenuta, što izgleda pogrešno. To se može isprobati u praktičnom dijelu.</p>
+</div>
+
+<h3>Primjer 3: determinanta čuva volumen lopte</h3>
+<div class="calc">
+<p class="eq">det R = cos²θ + sin²θ = 1 &nbsp;·&nbsp; det T = 1 &nbsp;·&nbsp; det S = s<sub>x</sub> · s<sub>y</sub></p>
+<p class="eq">Za spljoštenje: det S = 1,25 · 0,8 = <b class="hl">1</b> ⇒ det M = det T · det S · det R = 1</p>
+<p><b>Značenje:</b> determinanta pokazuje koliko se puta promijeni površina lika. Animatori koriste pravilo „squash and stretch” (spljošti i rastegni): lopta smije mijenjati oblik, ali ne i količinu. Zato u programu uvijek biram <span class="eq">s<sub>y</sub> = 1 / s<sub>x</sub></span>, pa je površina lopte u svakoj sličici ista. Negativna determinanta (npr. s<sub>x</sub> = −1) znači zrcaljenje lika.</p>
+</div>
+</section>
+
+<section id="lab">
+<h2>4. Praktični dio: transformacija lika</h2>
+<p>Siva kućica je početni lik, a crvena je lik nakon množenja matricom M. Promijeni vrijednosti i prati kako se mijenjaju matrice i koordinate vrhova.</p>
+<div class="lab">
+<div class="fig"><canvas id="labc"></canvas></div>
+<div class="ctrl">
+<label><span>Pomak t<sub>x</sub></span> <output id="otx"></output></label><input type="range" id="tx" min="-4" max="4" step="0.5" value="2">
+<label><span>Pomak t<sub>y</sub></span> <output id="oty"></output></label><input type="range" id="ty" min="-3" max="3" step="0.5" value="1">
+<label><span>Kut θ</span> <output id="oth"></output></label><input type="range" id="th" min="-180" max="180" step="15" value="45">
+<label><span>Skaliranje s<sub>x</sub></span> <output id="osx"></output></label><input type="range" id="sx" min="-2" max="2" step="0.25" value="1">
+<label><span>Skaliranje s<sub>y</sub></span> <output id="osy"></output></label><input type="range" id="sy" min="-2" max="2" step="0.25" value="1">
+<label for="ord">Redoslijed</label>
+<select id="ord"><option value="TRS">M = T · R · S</option><option value="TSR">M = T · S · R</option></select>
+<div class="chips">
+<button class="btn" type="button" data-p="0,0,0,1,1">Početno</button>
+<button class="btn" type="button" data-p="0,0,90,1,1">Rotacija 90°</button>
+<button class="btn" type="button" data-p="0,0,0,-1,1">Zrcaljenje</button>
+<button class="btn" type="button" data-p="0,0,0,1.25,0.75">Spljošti</button>
+<button class="btn" type="button" id="anim">Animiraj</button>
+</div>
+</div>
+</div>
+<div id="labM"></div>
+<p class="det" id="labDet"></p>
+<div class="calc">
+<label for="vsel">Izračun za vrh: </label><select id="vsel"></select>
+<p class="eq" id="labCalc1"></p><p class="eq" id="labCalc2"></p>
+</div>
+<div class="scroll"><table><thead><tr><th>Vrh</th><th>x</th><th>y</th><th>x'</th><th>y'</th></tr></thead><tbody id="vt"></tbody></table></div>
+</section>
+
+<section id="zakljucak">
+<h2>5. Zaključak</h2>
+<ul>
+<li><b>Što sam napravio:</b> stranicu s animacijom lopte u kojoj se svaka sličica računa množenjem matrica i program za transformaciju lika.</li>
+<li><b>Što sam naučio:</b> translacija, rotacija i skaliranje mogu se zapisati kao matrice 3 × 3, a njihov umnožak opisuje cijeli pokret. Redoslijed množenja mijenja rezultat, a determinanta pokazuje kako se mijenja površina.</li>
+<li><b>Prednosti matrica:</b> jedna matrica za cijeli pokret, isto pravilo za sve točke i lako poništavanje inverznom matricom.</li>
+<li><b>Poteškoće:</b> bilo je teško shvatiti da matrica napisana zadnja djeluje prva. Trebalo je paziti i da os y na ekranu raste prema dolje.</li>
+<li><b>Kako dalje:</b> dodati 3D (matrice 4 × 4), više likova i inverznu matricu za vraćanje pokreta.</li>
+</ul>
+</section>
+
+<section id="izvori">
+<h2>Izvori i alati</h2>
+<ul>
+<li>Udžbenik i bilješke s nastave matematike</li>
+<li><a href="https://en.wikipedia.org/wiki/Transformation_matrix">Wikipedia: Transformation matrix</a></li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/matrix">MDN: CSS matrix()</a></li>
+<li>HTML, CSS i JavaScript (Canvas), bez gotovih biblioteka</li>
+<li>Umjetna inteligencija (Claude) korištena je kao pomoć pri izradi koda. Matematičke primjere provjerio sam ručno.</li>
+</ul>
+</section>
+</div>
+<footer>Projektni zadatak: Matrice u stvarnom svijetu</footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* ---------- matrice ---------- */
+const I=()=>[1,0,0,0,1,0,0,0,1];
+const T=(x,y)=>[1,0,x,0,1,y,0,0,1];
+const R=a=>{const c=Math.cos(a),s=Math.sin(a);return[c,-s,0,s,c,0,0,0,1]};
+const S=(x,y)=>[x,0,0,0,y,0,0,0,1];
+const mul=(a,b)=>{const r=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++){let v=0;for(let k=0;k<3;k++)v+=a[i*3+k]*b[k*3+j];r.push(v)}return r};
+const ap=(m,p)=>[m[0]*p[0]+m[1]*p[1]+m[2],m[3]*p[0]+m[4]*p[1]+m[5]];
+const det=m=>m[0]*(m[4]*m[8]-m[5]*m[7])-m[1]*(m[3]*m[8]-m[5]*m[6])+m[2]*(m[3]*m[7]-m[4]*m[6]);
+const f=v=>{if(typeof v==='string')return v;let s=(Math.round(v*100)/100).toFixed(2).replace(/\.?0+$/,'');if(s==='-0')s='0';return s.replace('-','−').replace('.',',')};
+const mx=(lb,m,cls,cols=3)=>`<span class="mx"><span class="lb">${lb}</span><span class="br ${cls||''}"><span class="g" style="grid-template-columns:repeat(${cols},auto)">${m.map(v=>`<span>${f(v)}</span>`).join('')}</span></span></span>`;
+$('mT').innerHTML=mx('T =',['1','0','tₓ','0','1','t<sub>y</sub>','0','0','1'],'ht');
+$('mR').innerHTML=mx('R =',['cos θ','−sin θ','0','sin θ','cos θ','0','0','0','1'],'hl');
+$('mS').innerHTML=mx('S =',['sₓ','0','0','0','s<sub>y</sub>','0','0','0','1'],'hs');
+$('mP').innerHTML=mx('P\' = M ·',['x','y','1'],'',1);
+const t1=T(3,1),r1=[0,-1,0,1,0,0,0,0,1],s1=S(2,2);
+$('ex1a').innerHTML=mx('S =',s1,'hs')+mx('R(90°) =',r1,'hl')+mx('T =',t1,'ht');
+$('ex1b').innerHTML=mx('R·S =',mul(r1,s1));
+$('ex1c').innerHTML=mx('M =',mul(t1,mul(r1,s1)),'hl');
+$('ex2a').innerHTML=mx('T·R =',mul(t1,r1));
+$('ex2b').innerHTML=mx('R·T =',mul(r1,t1));
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,W:r.width,H:r.height}}
+const BR=30,circle=[];
+for(let i=0;i<48;i++){const a=i/48*Math.PI*2;circle.push([BR*Math.cos(a),BR*Math.sin(a)])}
+const hc=$('hero');let H=fit(hc),t0=performance.now(),tp=0,playing=!RM,frame=0;
+function heroState(t){
+ const W=H.W,P=1.6,h=H.H*.6,u=(t%P)/P,d=Math.min(u,1-u);
+ let sx=1,sy=1;if(d<.06){sx=1.2;sy=1/1.2}
+ const x=((t*W/7)%(W+4*BR))-2*BR,y=BR*sy+h*4*u*(1-u),th=-x/BR*.5;
+ return{x,y,th,sx,sy,M:mul(T(x,y),mul(S(sx,sy),R(th)))};
+}
+function drawHero(t){
+ const{x:c,W,H:Hh}=H,g=Hh-20,st=heroState(t);
+ c.fillStyle='#fff';c.fillRect(0,0,W,Hh);
+ c.strokeStyle='#1c2733';c.lineWidth=2;c.beginPath();c.moveTo(0,g);c.lineTo(W,g);c.stroke();
+ const scr=p=>{const q=ap(st.M,p);return[q[0],g-q[1]]};
+ c.beginPath();circle.forEach((p,i)=>{const q=scr(p);i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])});c.closePath();c.fillStyle='#f0b429';c.fill();c.stroke();
+ const a=scr([-BR,0]),b=scr([BR,0]);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();
+ if(frame++%6===0||!playing){$('heroM').innerHTML=mx('M =',st.M.map((v,i)=>i===2||i===5?Math.round(v):v),'');
+  $('heroP').innerHTML=`<span>x <b>${f(Math.round(st.x))}</b></span><span>y <b>${f(Math.round(st.y))}</b></span><span>θ <b>${f(((st.th*180/Math.PI)%360))}°</b></span><span>sₓ <b>${f(st.sx)}</b></span><span>s<sub>y</sub> <b>${f(st.sy)}</b></span><span>det <b>${f(det(st.M))}</b></span>`}
+}
+function loop(now){if(playing){tp=(now-t0)/1000;drawHero(tp)}requestAnimationFrame(loop)}
+$('play').textContent=playing?'Pauza':'Pokreni';
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pauza':'Pokreni';if(playing)t0=performance.now()-tp*1000;else drawHero(tp)};
+const roH=new ResizeObserver(()=>{H=fit(hc);drawHero(tp)});roH.observe(hc);
+drawHero(.3);tp=.3;t0=performance.now()-300;requestAnimationFrame(loop);
+
+/* ---------- laboratorij ---------- */
+const house=[[-1,-1],[1,-1],[1,.5],[.6,.9],[.6,1.4],[.3,1.4],[.3,1.2],[0,1.5],[-1,.5]];
+const names='ABCDEFGHI'.split('');
+$('vsel').innerHTML=house.map((p,i)=>`<option value="${i}">${names[i]}(${f(p[0])}, ${f(p[1])})</option>`).join('');
+$('vsel').value='1';
+const lc=$("labc");let L=fit(lc),cur=null;
+const ids=['tx','ty','th','sx','sy'];
+const params=()=>ids.map(i=>+$(i).value);
+function build(p,ord){const[tx,ty,th,sx,sy]=p,r=R(th*Math.PI/180),s=S(sx,sy),t=T(tx,ty);
+ return{t,r,s,M:ord==='TRS'?mul(t,mul(r,s)):mul(t,mul(s,r))}}
+function drawLab(p){
+ const{x:c,W,H:Hh}=L,u=Math.min(W/13,Hh/9),ox=W/2,oy=Hh/2,ord=$('ord').value,b=build(p,ord);
+ const sc=q=>[ox+q[0]*u,oy-q[1]*u];
+ c.fillStyle='#fff';c.fillRect(0,0,W,Hh);
+ c.lineWidth=1;for(let i=-12;i<=12;i++){c.strokeStyle='#e6eaee';c.beginPath();c.moveTo(ox+i*u,0);c.lineTo(ox+i*u,Hh);c.moveTo(0,oy+i*u);c.lineTo(W,oy+i*u);c.stroke()}
+ c.strokeStyle='#55606b';c.beginPath();c.moveTo(0,oy);c.lineTo(W,oy);c.moveTo(ox,0);c.lineTo(ox,Hh);c.stroke();
+ c.fillStyle='#55606b';c.font='13px Arial';c.fillText('x',W-14,oy-6);c.fillText('y',ox+6,14);
+ const poly=(pts,fill,stroke)=>{c.beginPath();pts.forEach((q,i)=>{const s=sc(q);i?c.lineTo(s[0],s[1]):c.moveTo(s[0],s[1])});c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=stroke;c.lineWidth=2;c.stroke()};
+ poly(house,'rgba(120,130,140,.2)','#8a97a3');
+ const tp2=house.map(q=>ap(b.M,q));poly(tp2,'rgba(214,58,36,.3)','#d63a24');
+ const vi=+$('vsel').value;
+ [[house[vi],'#55606b'],[tp2[vi],'#1f6fb2']].forEach(([q,col],k)=>{const s=sc(q);c.fillStyle=col;c.beginPath();c.arc(s[0],s[1],5,0,7);c.fill();c.fillText(names[vi]+(k?'\'':''),s[0]+8,s[1]-8)});
+ /* izlazi */
+ $('otx').textContent=f(p[0]);$('oty').textContent=f(p[1]);$('oth').textContent=f(p[2])+'°';$('osx').textContent=f(p[3]);$('osy').textContent=f(p[4]);
+ const lbl=ord==='TRS'?'M = T·R·S =':'M = T·S·R =';
+ $('labM').innerHTML=mx('T =',b.t,'')+mx('R =',b.r,'')+mx('S =',b.s,'')+mx(lbl,b.M,'');
+ const D=det(b.M);
+ $('labDet').innerHTML=`det M = <b>${f(D)}</b> → površina lika ${Math.abs(Math.abs(D)-1)<1e-9?'ostaje <b>ista</b>':'se mijenja <b>'+f(Math.abs(D))+' puta</b>'}${D<0?', a lik je <b>zrcaljen</b> (negativna determinanta)':''}${D===0?', lik je spljošten u dužinu':''}.`;
+ const P=house[vi],m=b.M,r=tp2[vi],n=names[vi];
+ $('labCalc1').innerHTML=`${n}'<sub>x</sub> = m₁₁·x + m₁₂·y + m₁₃ = ${f(m[0])}·(${f(P[0])}) + ${f(m[1])}·(${f(P[1])}) + ${f(m[2])} = <b>${f(r[0])}</b>`;
+ $('labCalc2').innerHTML=`${n}'<sub>y</sub> = m₂₁·x + m₂₂·y + m₂₃ = ${f(m[3])}·(${f(P[0])}) + ${f(m[4])}·(${f(P[1])}) + ${f(m[5])} = <b>${f(r[1])}</b>`;
+ $('vt').innerHTML=house.map((q,i)=>`<tr><td>${names[i]}</td><td>${f(q[0])}</td><td>${f(q[1])}</td><td>${f(tp2[i][0])}</td><td>${f(tp2[i][1])}</td></tr>`).join('');
+}
+const upd=()=>{if(!cur)drawLab(params())};
+ids.forEach(i=>$(i).addEventListener('input',upd));$('ord').onchange=upd;$('vsel').onchange=upd;
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{b.dataset.p.split(',').forEach((v,k)=>$(ids[k]).value=v);upd()});
+$('anim').onclick=()=>{const goal=params(),from=[0,0,0,1,1],t0=performance.now(),dur=RM?1:1400;
+ cur=true;const st=now=>{let k=Math.min(1,(now-t0)/dur);const e=k<.5?4*k*k*k:1-((-2*k+2)**3)/2;
+  drawLab(from.map((v,i)=>v+(goal[i]-v)*e));if(k<1)requestAnimationFrame(st);else{cur=null;drawLab(goal)}};requestAnimationFrame(st)};
+const roL=new ResizeObserver(()=>{L=fit(lc);drawLab(params())});roL.observe(lc);
+
+}
+</script>
+</body>
+</html>
